@@ -1,0 +1,13 @@
+
+{
+  "name": "adlink-bypasser",
+  "version": "1.0.0",
+  "description": "AdLink Bypasser Web",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
