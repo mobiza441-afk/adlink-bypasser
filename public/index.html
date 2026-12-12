@@ -1,0 +1,367 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b1020">
+<title>Ad-Link Bypasser</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  min-height: 100vh;
+  background: #0b1020;
+  color: #fff;
+  font-family: Arial, sans-serif;
+}
+
+.container {
+  max-width: 620px;
+  margin: 35px auto;
+  padding: 22px;
+  background: #151d32;
+  border: 1px solid #263653;
+  border-radius: 18px;
+}
+
+h2 {
+  text-align: center;
+  color: #55aaff;
+  margin-bottom: 8px;
+}
+
+.description {
+  text-align: center;
+  color: #aab7ce;
+  font-size: 13px;
+  margin-bottom: 25px;
+}
+
+input {
+  width: 100%;
+  padding: 15px;
+  border-radius: 10px;
+  border: 1px solid #354768;
+  background: #0b1428;
+  color: white;
+  outline: none;
+  font-size: 14px;
+}
+
+input:focus {
+  border-color: #2588ff;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 12px;
+  border: none;
+  border-radius: 10px;
+  background: #2588ff;
+  color: white;
+  font-weight: bold;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .5;
+}
+
+.copy {
+  background: #168b65;
+}
+
+.result {
+  margin-top: 20px;
+  padding: 15px;
+  background: #0c1529;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.label {
+  color: #70baff;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+.url {
+  font-size: 14px;
+  line-height: 1.7;
+  word-break: break-all;
+}
+
+.step {
+  padding: 12px;
+  margin-top: 9px;
+  background: #1c2941;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.status {
+  margin-top: 15px;
+  color: #ffc15c;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.hidden {
+  display: none;
+}
+
+.footer {
+  text-align: center;
+  color: #64748b;
+  font-size: 11px;
+  margin-top: 25px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Ad-Link Bypasser</h2>
+
+<p class="description">
+Shortlink Redirect Resolver
+</p>
+
+<input
+  id="link"
+  type="url"
+  placeholder="วางลิงก์ Shortlink ที่นี่"
+  autocomplete="off"
+>
+
+<button id="check" onclick="startCheck()">
+ตรวจสอบลิงก์
+</button>
+
+<div id="status" class="status"></div>
+
+<div id="output" class="hidden">
+
+  <div class="result">
+    <div class="label">DESTINATION URL</div>
+
+    <div id="destination" class="url"></div>
+
+    <button class="copy" onclick="copyDestination()">
+      คัดลอก URL ปลายทาง
+    </button>
+
+    <button onclick="openDestination()">
+      เปิดเว็บไซต์ปลายทาง
+    </button>
+  </div>
+
+  <div class="result">
+    <div class="label">REDIRECT HISTORY</div>
+    <div id="history"></div>
+  </div>
+
+</div>
+
+<div class="footer">
+Ad-Link Bypasser Web
+</div>
+
+</div>
+
+<script>
+
+const API_ENDPOINT = "/api/resolve";
+
+let currentDestination = "";
+
+function validURL(value) {
+
+  try {
+
+    const u = new URL(value);
+
+    return (
+      u.protocol === "https:" ||
+      u.protocol === "http:"
+    );
+
+  } catch {
+    return false;
+  }
+
+}
+
+async function startCheck() {
+
+  const input = document
+    .getElementById("link")
+    .value.trim();
+
+  const button = document
+    .getElementById("check");
+
+  const status = document
+    .getElementById("status");
+
+  const output = document
+    .getElementById("output");
+
+  if (!validURL(input)) {
+
+    status.textContent =
+      "กรุณาใส่ URL ที่ถูกต้อง";
+
+    return;
+  }
+
+  button.disabled = true;
+
+  output.classList.add("hidden");
+
+  status.textContent =
+    "กำลังตรวจสอบ Redirect...";
+
+  try {
+
+    const response = await fetch(API_ENDPOINT, {
+
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify({
+        url: input
+      })
+
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+
+      throw new Error(
+        data.error || "ตรวจสอบไม่สำเร็จ"
+      );
+
+    }
+
+    if (!validURL(data.destination)) {
+
+      throw new Error(
+        "URL ปลายทางไม่ถูกต้อง"
+      );
+
+    }
+
+    currentDestination = data.destination;
+
+    document.getElementById("destination")
+      .textContent = currentDestination;
+
+    const history = document
+      .getElementById("history");
+
+    history.replaceChildren();
+
+    data.history.forEach((url, index) => {
+
+      const item = document.createElement("div");
+
+      item.className = "step";
+
+      const label = document.createElement("b");
+
+      label.textContent =
+        "ขั้นตอน " + (index + 1);
+
+      const content = document.createElement("div");
+
+      content.textContent = url;
+
+      item.append(label, content);
+
+      history.appendChild(item);
+
+    });
+
+    output.classList.remove("hidden");
+
+    status.textContent =
+      "ตรวจสอบเสร็จสิ้น";
+
+  } catch (error) {
+
+    status.textContent =
+      "ตรวจสอบไม่สำเร็จ: " + error.message;
+
+  } finally {
+
+    button.disabled = false;
+
+  }
+
+}
+
+async function copyDestination() {
+
+  if (!currentDestination) return;
+
+  try {
+
+    await navigator.clipboard.writeText(
+      currentDestination
+    );
+
+    document.getElementById("status")
+      .textContent = "คัดลอกเรียบร้อย";
+
+  } catch {
+
+    document.getElementById("status")
+      .textContent = "คัดลอกไม่สำเร็จ";
+
+  }
+
+}
+
+function openDestination() {
+
+  if (!validURL(currentDestination)) return;
+
+  window.open(
+    currentDestination,
+    "_blank",
+    "noopener,noreferrer"
+  );
+
+}
+
+document.getElementById("link")
+  .addEventListener("keydown", event => {
+
+    if (event.key === "Enter") {
+      startCheck();
+    }
+
+  });
+
+</script>
+
+</body>
+  </html>
+  
